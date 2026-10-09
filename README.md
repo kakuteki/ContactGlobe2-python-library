@@ -112,7 +112,7 @@ python hand.py
 3. 受信した手の姿勢データをコンソールに表示しつつ、
 4. 同じフォルダの `hand_data_log.csv` に 1 フレームずつ追記します（ファイルが無ければヘッダーを自動生成）。
 
-CSV にはタイムスタンプ（Unix 時間）、バージョン、デバイス ID、左右フラグに加え、各指関節のクォータニオンが 1 成分ずつ列として保存されます。
+CSV にはタイムスタンプ（Unix 時間）、バージョン、デバイス ID、左右フラグに加え、各指関節のクォータニオンが 1 成分ずつ列として保存されます。列の 0〜3 は受信した順（w, x, y, z）です。
 
 ### 2. クラスとして使う（`library/contactglobe2_client.py`）
 
@@ -123,7 +123,7 @@ from library import ContactGlobe2Client
 import time
 
 def on_hand_data(data):
-    # data = {"version", "id", "is_left", "joints": {関節名: (x, y, z, w), ...}}
+    # data = {"version", "id", "is_left", "joints": {関節名: (w, x, y, z), ...}}
     side = "左" if data["is_left"] else "右"
     print(f"[{side}手] index_mcp =", data["joints"]["index_mcp"])
 
@@ -151,14 +151,14 @@ if client.start_osc_server():       # 別スレッドで受信サーバーを起
 
 ## 受信データの構造（`/DS/HC/HandQuat`）
 
-`/DS/HC/HandQuat` の引数は次の順番で届きます。各指の関節姿勢は、それぞれクォータニオン 4 成分（x, y, z, w）で表現されます。
+`/DS/HC/HandQuat` の引数は次の順番で届きます。各指の関節姿勢は、それぞれクォータニオン 4 成分で、**w, x, y, z の順**に並びます（[DivingStationProtocol (v1)](https://docs.melt-interface-technologies.com/contact-glove-2-dev/cg2_protocolv1) の `thumb_cmc_w, thumb_cmc_x, thumb_cmc_y, thumb_cmc_z, ...`）。`ContactGlobe2Client` は受信した順のまま `(w, x, y, z)` のタプルで渡します。SciPy の `Rotation.from_quat` など x, y, z, w の順を前提とする処理に渡すときは、先に `(x, y, z, w)` へ並べ替えてください。
 
 | 位置 | 内容 |
 | --- | --- |
 | `args[0]` | バージョン（整数） |
 | `args[1]` | デバイス ID（文字列） |
 | `args[2]` | 左手かどうか（真偽値） |
-| `args[3:7]` | 親指 CMC 関節のクォータニオン |
+| `args[3:7]` | 親指 CMC 関節のクォータニオン（w, x, y, z） |
 | `args[7:11]` | 親指 MCP 関節 |
 | `args[11:15]` | 親指 IP 関節 |
 | `args[15:27]` | 人差し指（MCP / PIP / DIP の順に各 4 成分） |
